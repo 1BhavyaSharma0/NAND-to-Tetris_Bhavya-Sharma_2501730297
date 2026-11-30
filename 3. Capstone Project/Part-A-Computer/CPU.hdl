@@ -1,0 +1,69 @@
+CHIP CPU {
+    IN inM[16], instruction[16], reset;
+    OUT outM[16], writeM, addressM[15], pc[15];
+
+    PARTS:
+    Not(in=instruction[15], out=isA);
+    Mux16(a=aReg, b=inM, sel=instruction[12], out=aluY);
+    ALU(x=dReg, y=aluY,
+        zx=instruction[11], nx=instruction[10],
+        zy=instruction[9], ny=instruction[8],
+        f=instruction[7], no=instruction[6],
+        out=aluOut, zr=zr, ng=ng);
+
+    Mux16(a=instruction, b=aluOut, sel=instruction[15], out=aInput);
+    Or(a=isA, b=instruction[5], out=loadA);
+    ARegister(in=aInput, load=loadA, out=aReg);
+
+    And(a=instruction[15], b=instruction[4], out=loadD);
+    DRegister(in=aluOut, load=loadD, out=dReg);
+
+    And(a=instruction[15], b=instruction[3], out=writeM);
+    // ALU output is the value sent to data memory.
+    Or16(a=aluOut, b=false, out=outM);
+
+    // Address bus is the low 15 bits of the A register.
+    And(a=aReg[0], b=true, out=addressM[0]);
+    And(a=aReg[1], b=true, out=addressM[1]);
+    And(a=aReg[2], b=true, out=addressM[2]);
+    And(a=aReg[3], b=true, out=addressM[3]);
+    And(a=aReg[4], b=true, out=addressM[4]);
+    And(a=aReg[5], b=true, out=addressM[5]);
+    And(a=aReg[6], b=true, out=addressM[6]);
+    And(a=aReg[7], b=true, out=addressM[7]);
+    And(a=aReg[8], b=true, out=addressM[8]);
+    And(a=aReg[9], b=true, out=addressM[9]);
+    And(a=aReg[10], b=true, out=addressM[10]);
+    And(a=aReg[11], b=true, out=addressM[11]);
+    And(a=aReg[12], b=true, out=addressM[12]);
+    And(a=aReg[13], b=true, out=addressM[13]);
+    And(a=aReg[14], b=true, out=addressM[14]);
+
+    // Hack jump field: bit 0 = JGT, bit 1 = JEQ, bit 2 = JLT.
+    Not(in=zr, out=notZr);
+    Not(in=ng, out=notNg);
+    And(a=notZr, b=notNg, out=positive);
+    And(a=instruction[0], b=positive, out=jgt);
+    And(a=instruction[1], b=zr, out=jeq);
+    And(a=instruction[2], b=ng, out=jlt);
+    Or(a=jgt, b=jeq, out=gtOrEq);
+    Or(a=gtOrEq, b=jlt, out=jumpCondition);
+    And(a=instruction[15], b=jumpCondition, out=pcLoad);
+
+    PC(in=aReg, load=pcLoad, inc=true, reset=reset, out=pcOut);
+    And(a=pcOut[0], b=true, out=pc[0]);
+    And(a=pcOut[1], b=true, out=pc[1]);
+    And(a=pcOut[2], b=true, out=pc[2]);
+    And(a=pcOut[3], b=true, out=pc[3]);
+    And(a=pcOut[4], b=true, out=pc[4]);
+    And(a=pcOut[5], b=true, out=pc[5]);
+    And(a=pcOut[6], b=true, out=pc[6]);
+    And(a=pcOut[7], b=true, out=pc[7]);
+    And(a=pcOut[8], b=true, out=pc[8]);
+    And(a=pcOut[9], b=true, out=pc[9]);
+    And(a=pcOut[10], b=true, out=pc[10]);
+    And(a=pcOut[11], b=true, out=pc[11]);
+    And(a=pcOut[12], b=true, out=pc[12]);
+    And(a=pcOut[13], b=true, out=pc[13]);
+    And(a=pcOut[14], b=true, out=pc[14]);
+}
